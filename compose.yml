@@ -1,0 +1,53 @@
+# Demo stack: PostgreSQL + authentik server + authentik worker.
+# This is a demo, not production: no TLS, no backups, no email delivery, and the
+# bootstrap admin password lives in .env. Copy .env.example to .env first.
+
+x-authentik: &authentik
+  image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server:2026.11.0}
+  restart: unless-stopped
+  environment:
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?set in .env}
+    AUTHENTIK_POSTGRESQL__HOST: postgresql
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?set in .env}
+    AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN:?set in .env}
+    AUTHENTIK_BOOTSTRAP_EMAIL: admin@benemetrics.local
+    # Required since 2026.11: the URL authentik is reached at (also the OIDC issuer host).
+    AUTHENTIK_WEB__BASE_URL: ${AUTHENTIK_BASE_URL:-http://localhost:9010}
+  volumes:
+    - media:/data
+  depends_on:
+    postgresql:
+      condition: service_healthy
+
+services:
+  postgresql:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: authentik
+      POSTGRES_DB: authentik
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentik -d authentik"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    <<: *authentik
+    command: server
+    ports:
+      - "${AUTHENTIK_HTTP_PORT:-9010}:9000"
+
+  worker:
+    <<: *authentik
+    command: worker
+
+volumes:
+  database:
+  media:
