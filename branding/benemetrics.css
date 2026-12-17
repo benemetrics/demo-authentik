@@ -1,0 +1,247 @@
+/* bm-theme-marker */
+/* Benemetrics theme for the authentik flow executor (login, recovery, MFA, consent).
+   Strategy: CSS variables first (they inherit into authentik's shadow DOM), then the
+   documented ::part hooks of <ak-flow-executor>. No hashed class names, no deep selectors. */
+
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/static/dist/assets/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("/static/dist/assets/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* Tripled :root so these variables out-rank authentik's dark-theme rules (html[data-theme="dark"])
+   regardless of source order: the app is light-only. */
+html:root:root:root {
+  --bm-background: oklch(0.982 0.004 90);
+  --bm-foreground: oklch(0.22 0.01 260);
+  --bm-card: oklch(1 0 0);
+  --bm-primary: oklch(0.52 0.2 258);
+  --bm-primary-foreground: oklch(0.99 0 0);
+  --bm-muted: oklch(0.95 0.005 90);
+  --bm-muted-foreground: oklch(0.5 0.012 260);
+  --bm-accent: oklch(0.94 0.035 258);
+  --bm-destructive: oklch(0.56 0.21 25);
+  --bm-border: oklch(0.9 0.006 90);
+  --bm-radius: 0.375rem;
+  --bm-font-sans: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --bm-font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* Map the tokens onto authentik's PatternFly variables. */
+  --pf-global--FontFamily--sans-serif: var(--bm-font-sans);
+  --pf-global--FontFamily--heading--sans-serif: var(--bm-font-sans);
+  --pf-global--FontFamily--monospace: var(--bm-font-mono);
+  --pf-global--primary-color--100: var(--bm-primary);
+  --pf-global--primary-color--200: color-mix(in oklab, var(--bm-primary) 90%, black);
+  --pf-global--active-color--100: var(--bm-primary);
+  --pf-global--link--Color: var(--bm-primary);
+  --pf-global--link--Color--hover: color-mix(in oklab, var(--bm-primary) 90%, black);
+  --pf-global--Color--100: var(--bm-foreground);
+  --pf-global--Color--200: var(--bm-muted-foreground);
+  --pf-global--BackgroundColor--100: var(--bm-card);
+  --pf-global--BackgroundColor--200: var(--bm-muted);
+  --pf-global--BorderColor--100: var(--bm-border);
+  --pf-global--BorderColor--200: var(--bm-border);
+  --pf-global--BorderColor--300: var(--bm-border);
+  --pf-global--BorderRadius--sm: var(--bm-radius);
+  --pf-global--danger-color--100: var(--bm-destructive);
+
+  /* Light-only: authentik's dark theme reads these; point them at the light tokens. */
+  --ak-dark-foreground: var(--bm-foreground);
+  --ak-dark-background: var(--bm-background);
+  --ak-dark-background-light: var(--bm-card);
+  --ak-dark-background-lighter: var(--bm-muted);
+
+  /* No photo behind the card. */
+  --ak-global--background-image: none;
+  color-scheme: light;
+}
+
+html:root body,
+ak-flow-executor {
+  color-scheme: light;
+}
+
+html:root body {
+  background: var(--bm-background);
+  color: var(--bm-foreground);
+  font-family: var(--bm-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Top bar with the benemetrics_ wordmark. */
+ak-flow-executor::before {
+  content: "benemetrics";
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 3rem;
+  padding-inline: 2.5rem 1rem;
+  border-bottom: 1px solid var(--bm-border);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a5bd7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 2 1.88 1.88'/%3E%3Cpath d='M14.12 3.88 16 2'/%3E%3Cpath d='M9 7.13v-1a3.003 3.003 0 1 1 6 0v1'/%3E%3Cpath d='M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6'/%3E%3Cpath d='M12 20v-9'/%3E%3Cpath d='M6.53 9C4.6 8.8 3 7.1 3 5'/%3E%3Cpath d='M6 13H2'/%3E%3Cpath d='M3 21c0-2.1 1.7-3.9 3.8-4'/%3E%3Cpath d='M20.97 5c0 2.1-1.6 3.8-3.5 4'/%3E%3Cpath d='M22 13h-4'/%3E%3Cpath d='M17.2 17c2.1.1 3.8 1.9 3.8 4'/%3E%3C/svg%3E") no-repeat 1rem center / 1rem 1rem,
+    color-mix(in oklab, var(--bm-background) 85%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--bm-foreground);
+  font: 700 0.875rem/1 var(--bm-font-mono);
+}
+
+/* The blinking underscore sits right after the 11-character word, in the same monospace font. */
+ak-flow-executor::after {
+  content: "_";
+  position: fixed;
+  top: 0;
+  left: calc(2.5rem + 11ch);
+  z-index: 3;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  color: var(--bm-primary);
+  font: 700 0.875rem/1 var(--bm-font-mono);
+  animation: bm-blink 1.1s steps(1) infinite;
+}
+
+@keyframes bm-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Keep the card clear of the bar and centre it in the remaining space. */
+ak-flow-executor::part(login) {
+  /* authentik paints a panel behind the card on narrow screens through this variable. */
+  --ak-c-login--BackgroundColorOverlay: transparent;
+  box-sizing: border-box;
+  padding-top: 3rem;
+  background: transparent;
+}
+
+/* Language selector: authentik draws it in white for photo backgrounds. Put it in
+   the bar, on the right, in the muted foreground colour. */
+ak-flow-executor::part(locale-select) {
+  --pf-global--Color--100: var(--bm-muted-foreground);
+  --pf-global--Color--200: var(--bm-muted-foreground);
+  --pf-global--Color--light-100: var(--bm-muted-foreground);
+  filter: none;
+  position: fixed;
+  width: 11rem;
+  justify-content: flex-start;
+  overflow: hidden;
+  top: 0;
+  right: 1rem;
+  left: auto;
+  z-index: 4;
+  height: 3rem;
+  align-items: center;
+  color: var(--bm-muted-foreground);
+}
+
+/* The card. */
+ak-flow-executor::part(main) {
+  --ak-c-login__main--BoxShadow: none;
+  background: var(--bm-card);
+  border: 1px solid var(--bm-border);
+  border-radius: calc(var(--bm-radius) + 2px);
+  overflow: hidden;
+}
+
+/* Heading and lede replace the logo area at the top of the card. The stock logo
+   image cannot be styled from here, so ::before paints an opaque card-coloured
+   panel over it and carries the heading; ::after (painted later) carries the lede. */
+ak-flow-executor::part(branding) {
+  position: relative;
+  box-sizing: border-box;
+  height: 7.5rem;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+ak-flow-executor::part(branding)::before {
+  content: "Welcome back";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 2rem 3rem 0;
+  background: var(--bm-card);
+  font: 700 1.875rem/1.2 var(--bm-font-sans);
+  letter-spacing: -0.025em;
+  color: var(--bm-foreground);
+}
+
+ak-flow-executor::part(branding)::after {
+  content: "Error tracking, performance metrics, session replay and feature flags.";
+  position: absolute;
+  top: 4.75rem;
+  left: 3rem;
+  right: 3rem;
+  font: 400 0.875rem/1.5 var(--bm-font-sans);
+  color: var(--bm-muted-foreground);
+}
+
+/* Footer: authentik switches it to light-on-dark colours for photo backgrounds. */
+ak-flow-executor::part(footer) {
+  --pf-global--Color--100: var(--bm-muted-foreground);
+  --pf-global--Color--200: var(--bm-muted-foreground);
+  --pf-global--link--Color: var(--bm-muted-foreground);
+  --pf-global--link--Color--hover: var(--bm-foreground);
+  --pf-global--Color--light-100: var(--bm-muted-foreground);
+  filter: none;
+  flex-wrap: wrap;
+  color: var(--bm-muted-foreground);
+  font-family: var(--bm-font-mono);
+  font-size: 0.75rem;
+}
+
+ak-flow-executor::part(footer)::after {
+  content: "self-hosted \00b7  works with Sentry SDKs";
+  flex: 1 0 100%;
+  margin-top: 0.75rem;
+  text-align: center;
+  font: 400 0.75rem/1.4 var(--bm-font-mono);
+  color: var(--bm-muted-foreground);
+}
+
+/* Server-rendered pages (not found, errors) put PatternFly's footer in the light DOM,
+   again in light-on-dark colours for photo backgrounds. */
+.pf-c-login__footer.pf-m-dark {
+  --pf-global--Color--100: var(--bm-muted-foreground);
+  --pf-global--link--Color: var(--bm-muted-foreground);
+  color: var(--bm-muted-foreground);
+  filter: none;
+  font-family: var(--bm-font-mono);
+  font-size: 0.75rem;
+}
+
+/* Narrow screens: the stage inside the card uses 2rem side padding, the lede wraps
+   to more lines, and the card gets a small margin like the app's layout. */
+@media (max-width: 40rem) {
+  ak-flow-executor::part(login) {
+    padding-inline: 0.5rem;
+  }
+
+  ak-flow-executor::part(branding) {
+    height: 9.5rem;
+  }
+
+  ak-flow-executor::part(branding)::before {
+    padding-inline: 2rem;
+  }
+
+  ak-flow-executor::part(branding)::after {
+    left: 2rem;
+    right: 2rem;
+  }
+}
