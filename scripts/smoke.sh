@@ -1,11 +1,25 @@
 #!/usr/bin/env bash
-# Smoke test for the demo stack. Usage: scripts/smoke.sh [base_url]
+# Smoke test for the demo stack. Usage: scripts/smoke.sh [--fresh] [base_url]
 # Exits non-zero on the first failed check; prints one line per check.
-# SMOKE_WAIT (seconds, default 300) bounds the wait for the server to come up.
+#   --fresh      first wipe this compose project's containers AND volumes
+#                (docker compose down -v), rebuild and start from scratch, so the
+#                checks prove the themed state needs no manual step.
+# SMOKE_WAIT (seconds, default 300; 600 with --fresh) bounds the wait for the
+# server to come up: a cold first boot runs all database migrations.
 set -euo pipefail
 
+FRESH=0
+if [ "${1:-}" = "--fresh" ]; then FRESH=1; shift; fi
+
 BASE="${1:-http://localhost:${AUTHENTIK_HTTP_PORT:-9010}}"
-WAIT="${SMOKE_WAIT:-300}"
+WAIT="${SMOKE_WAIT:-$([ "$FRESH" = 1 ] && echo 600 || echo 300)}"
+
+if [ "$FRESH" = 1 ]; then
+  cd "$(dirname "$0")/.."
+  echo "fresh: docker compose down -v, build, up"
+  docker compose down -v
+  docker compose up -d --build
+fi
 
 # status <path> -> HTTP status code ("000" when unreachable)
 status() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$BASE$1" || true; }
