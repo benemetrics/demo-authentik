@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - id: authentik
-        run: echo "version=$(sed -n 's/^ARG AUTHENTIK_VERSION=//p' Dockerfile)" >> "$GITHUB_OUTPUT"
+      - id: keycloak
+        run: echo "version=$(sed -n 's/^ARG KEYCLOAK_VERSION=//p' Dockerfile)" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -26,5 +26,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}:${{ steps.authentik.outputs.version }}
+            ghcr.io/${{ github.repository }}:${{ steps.keycloak.outputs.version }}
             ghcr.io/${{ github.repository }}:latest
