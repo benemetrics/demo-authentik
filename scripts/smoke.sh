@@ -23,3 +23,32 @@ expect_status() {
 
 expect_status "server ready"  /-/health/ready/                      200 "$WAIT"
 expect_status "login flow up" /if/flow/default-authentication-flow/ 200 30
+
+# body <path> -> response body
+body() { curl -s --max-time 10 "$BASE$1"; }
+
+# expect_json <label> <path> <jq filter that must print "true">
+# Retries for SMOKE_SETTLE seconds (default 90): the worker applies blueprints
+# some time after the server is up.
+expect_json() {
+  local got deadline=$((SECONDS + ${SMOKE_SETTLE:-90}))
+  while :; do
+    got=$(body "$2" | jq -r "$3" 2>/dev/null || echo "invalid-json")
+    if [ "$got" = "true" ]; then echo "ok   $1"; return 0; fi
+    if [ "$SECONDS" -ge "$deadline" ]; then echo "FAIL $1 ($2 filter '$3' -> $got)"; exit 1; fi
+    sleep 3
+  done
+}
+
+# expect_header <label> <path> <header regex>
+expect_header() {
+  local code ctype
+  read -r code ctype < <(curl -s -o /dev/null -w '%{http_code} %{content_type}\n' --max-time 10 "$BASE$2")
+  if [ "$code" = 200 ] && [[ "$ctype" =~ $3 ]]; then echo "ok   $1 ($2 -> $code $ctype)"; else echo "FAIL $1 ($2 -> $code $ctype)"; exit 1; fi
+}
+
+FONT_SG=/static/dist/assets/fonts/space-grotesk-latin-wght-normal.woff2
+# task 2
+expect_json   "brand title"       /api/v3/core/brands/current/ '.branding_title == "benemetrics"'
+expect_json   "brand css marker"  /api/v3/core/brands/current/ '.branding_custom_css | contains("bm-theme-marker")'
+expect_header "font served"       "$FONT_SG" '^font/woff2'

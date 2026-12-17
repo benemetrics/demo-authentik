@@ -3,7 +3,9 @@
 # bootstrap admin password lives in .env. Copy .env.example to .env first.
 
 x-authentik: &authentik
-  image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server:2026.11.0}
+  # Built from ./Dockerfile by default; set AUTHENTIK_IMAGE to use a published tag instead.
+  image: ${AUTHENTIK_IMAGE:-demo-authentik:local}
+  build: .
   restart: unless-stopped
   environment:
     AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?set in .env}
