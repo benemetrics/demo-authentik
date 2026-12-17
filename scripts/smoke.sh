@@ -52,3 +52,7 @@ FONT_SG=/static/dist/assets/fonts/space-grotesk-latin-wght-normal.woff2
 expect_json   "brand title"       /api/v3/core/brands/current/ '.branding_title == "benemetrics"'
 expect_json   "brand css marker"  /api/v3/core/brands/current/ '.branding_custom_css | contains("bm-theme-marker")'
 expect_header "font served"       "$FONT_SG" '^font/woff2'
+
+# task 3
+expect_json "css tokens"      /api/v3/core/brands/current/ '.branding_custom_css | contains("--bm-primary")'
+expect_json "css font-faces"  /api/v3/core/brands/current/ '.branding_custom_css | (contains("Space Grotesk Variable") and contains("JetBrains Mono Variable") and ([match("@font-face";"g")] | length == 2))'

@@ -24,6 +24,58 @@ entries:
         name: Default - Request flow
       required: false
 
+  # Sign-in flow with the Benemetrics title. It reuses the stages and policies of
+  # the default authentication flow, so its behaviour is identical; only the
+  # title differs (the built-in flow's title belongs to its own blueprint, which
+  # would overwrite an edit on every re-apply).
+  - model: authentik_flows.flow
+    id: benemetrics-flow
+    identifiers:
+      slug: benemetrics-authentication
+    attrs:
+      designation: authentication
+      name: Sign in
+      title: Sign in
+      authentication: none
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      order: 10
+      stage: !Find [authentik_stages_identification.identificationstage, [name, default-authentication-identification]]
+      target: !KeyOf benemetrics-flow
+  - model: authentik_flows.flowstagebinding
+    id: benemetrics-password-binding
+    identifiers:
+      order: 20
+      stage: !Find [authentik_stages_password.passwordstage, [name, default-authentication-password]]
+      target: !KeyOf benemetrics-flow
+    attrs:
+      re_evaluate_policies: true
+  - model: authentik_flows.flowstagebinding
+    id: benemetrics-mfa-binding
+    identifiers:
+      order: 30
+      stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, default-authentication-mfa-validation]]
+      target: !KeyOf benemetrics-flow
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      order: 100
+      stage: !Find [authentik_stages_user_login.userloginstage, [name, default-authentication-login]]
+      target: !KeyOf benemetrics-flow
+  - model: authentik_policies.policybinding
+    identifiers:
+      order: 10
+      target: !KeyOf benemetrics-password-binding
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-password-stage]]
+    attrs:
+      failure_result: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      order: 10
+      target: !KeyOf benemetrics-mfa-binding
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-authenticator-validate-stage]]
+    attrs:
+      failure_result: true
+
   # The Benemetrics brand. It takes over the built-in default brand (same domain
   # key), so there is one brand whichever blueprint applies first, and it
   # matches every host. Re-applying updates it in place.
@@ -36,7 +88,7 @@ entries:
       branding_logo: /static/dist/assets/images/benemetrics-logo.svg
       branding_favicon: /static/dist/assets/images/benemetrics-favicon.svg
       branding_custom_css: !File /blueprints/custom/benemetrics.css
-      flow_authentication: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+      flow_authentication: !KeyOf benemetrics-flow
       flow_invalidation: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
       flow_user_settings: !Find [authentik_flows.flow, [slug, default-user-settings-flow]]
       flow_request: !Find [authentik_flows.flow, [slug, default-request]]
